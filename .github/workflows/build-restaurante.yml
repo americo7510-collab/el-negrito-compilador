@@ -52,25 +52,25 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Preparar firma privada
+      - name: Preparar firma original de Restaurante
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          RESTAURANTE_KEYSTORE_BASE64: ${{ secrets.RESTAURANTE_KEYSTORE_BASE64 }}
         run: |
-          test -n "$KEYSTORE_BASE64" || { echo "Falta configurar KEYSTORE_BASE64"; exit 1; }
+          test -n "$RESTAURANTE_KEYSTORE_BASE64" || { echo "Falta RESTAURANTE_KEYSTORE_BASE64"; exit 1; }
           mkdir -p source/app
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > source/app/release-keystore.jks
-          test -s source/app/release-keystore.jks
+          printf '%s' "$RESTAURANTE_KEYSTORE_BASE64" | base64 --decode > source/app/restaurante-signing.jks
+          test -s source/app/restaurante-signing.jks
+          echo "Firma original de Restaurante preparada."
 
-      - name: Compilar APK firmado
+      - name: Compilar APK firmado con la firma original
         working-directory: source
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_FILE: restaurante-signing.jks
+          KEYSTORE_PASSWORD: ${{ secrets.RESTAURANTE_KEYSTORE_PASSWORD }}
           SUPABASE_URL: ${{ secrets.RESTAURANTE_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.RESTAURANTE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          test -n "$KEYSTORE_PASSWORD" || { echo "Falta KEYSTORE_PASSWORD"; exit 1; }
-          test -n "$KEY_ALIAS" || { echo "Falta KEY_ALIAS"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "Falta RESTAURANTE_KEYSTORE_PASSWORD"; exit 1; }
           test -n "$SUPABASE_URL" || { echo "Falta RESTAURANTE_SUPABASE_URL"; exit 1; }
           test -n "$SUPABASE_PUBLISHABLE_KEY" || { echo "Falta RESTAURANTE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
           gradle --no-daemon assembleRelease
