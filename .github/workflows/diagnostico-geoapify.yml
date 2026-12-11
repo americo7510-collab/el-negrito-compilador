@@ -1,0 +1,86 @@
+name: Diagnostico Geoapify - Delivery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostico:
+    name: Comprobar servicios de Geoapify
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verificar clave y servicios de Geoapify
+        shell: bash
+        env:
+          GEOAPIFY_API_KEY: ${{ secrets.GEOAPIFY_API_KEY }}
+        run: |
+          set -u
+          if [ -z "${GEOAPIFY_API_KEY:-}" ]; then
+            echo "::error::Falta GEOAPIFY_API_KEY en los secretos de este repositorio."
+            exit 1
+          fi
+          echo "Se recibió GEOAPIFY_API_KEY (valor oculto)."
+          failures=0
+
+          show_error() {
+            local file="$1"
+            if command -v jq >/dev/null 2>&1 && jq -e . "$file" >/dev/null 2>&1; then
+              local message
+              message="$(jq -r '[.message // empty, .error // empty, .statusCode // empty] | map(tostring) | join(" - ")' "$file")"
+              [ -z "$message" ] || echo "Detalle: ${message:0:240}"
+            fi
+          }
+
+          echo "::group::Estilo OSM Bright"
+          f="$(mktemp)"
+          code="$(curl -sS -L --connect-timeout 15 --max-time 30 -o "$f" -w '%{http_code}' "https://maps.geoapify.com/v1/styles/osm-bright/style.json?apiKey=${GEOAPIFY_API_KEY}" || true)"
+          echo "HTTP: ${code:-sin-respuesta}"
+          if [ "$code" = 200 ] && jq -e '.version and .sources' "$f" >/dev/null 2>&1; then
+            echo "OK: estilo JSON válido."
+          else
+            echo "FALLO: estilo no válido."
+            show_error "$f"
+            failures=$((failures + 1))
+          fi
+          rm -f "$f"
+          echo "::endgroup::"
+
+          echo "::group::Geocodificación"
+          f="$(mktemp)"
+          code="$(curl -sS -L --connect-timeout 15 --max-time 30 -o "$f" -w '%{http_code}' "https://api.geoapify.com/v1/geocode/search?text=La%20Paz%2C%20Bolivia&format=json&apiKey=${GEOAPIFY_API_KEY}" || true)"
+          echo "HTTP: ${code:-sin-respuesta}"
+          if [ "$code" = 200 ] && jq -e '.results | length > 0' "$f" >/dev/null 2>&1; then
+            echo "OK: resultados de geocodificación recibidos."
+          else
+            echo "FALLO: geocodificación sin resultados válidos."
+            show_error "$f"
+            failures=$((failures + 1))
+          fi
+          rm -f "$f"
+          echo "::endgroup::"
+
+          echo "::group::Tesela raster"
+          f="$(mktemp)"
+          h="$(mktemp)"
+          code="$(curl -sS -L --connect-timeout 15 --max-time 30 -D "$h" -o "$f" -w '%{http_code}' "https://maps.geoapify.com/v1/tile/osm-bright/13/2545/4476.png?apiKey=${GEOAPIFY_API_KEY}" || true)"
+          type="$(awk 'BEGIN{IGNORECASE=1} /^content-type:/ {gsub("\\r",""); print $2}' "$h" | tail -n 1)"
+          size="$(wc -c < "$f" | tr -d ' ')"
+          echo "HTTP: ${code:-sin-respuesta}; tipo: ${type:-desconocido}; bytes: $size"
+          if [ "$code" = 200 ] && [[ "$type" == image/png* ]] && [ "$size" -gt 1000 ]; then
+            echo "OK: tesela PNG recibida."
+          else
+            echo "FALLO: tesela PNG no válida."
+            show_error "$f"
+            failures=$((failures + 1))
+          fi
+          rm -f "$f" "$h"
+          echo "::endgroup::"
+
+          if [ "$failures" -gt 0 ]; then
+            echo "::error::Diagnóstico finalizado con $failures fallo(s)."
+            exit 1
+          fi
+          echo "Correcto: los tres servicios de Geoapify respondieron."
