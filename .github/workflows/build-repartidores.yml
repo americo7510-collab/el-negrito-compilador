@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build:
-    name: Compilar APK de Repartidores
+    name: Compilar APK Release firmado oficialmente
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -52,21 +52,38 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Compilar APK Debug
-        working-directory: source
-        run: gradle --no-daemon assembleDebug
-
-      - name: Verificar APK generado
+      - name: Preparar firma oficial
+        env:
+          REPARTIDORES_KEYSTORE_BASE64: ${{ secrets.REPARTIDORES_KEYSTORE_BASE64 }}
+          REPARTIDORES_KEYSTORE_PASSWORD: ${{ secrets.REPARTIDORES_KEYSTORE_PASSWORD }}
+          REPARTIDORES_KEY_ALIAS: ${{ secrets.REPARTIDORES_KEY_ALIAS }}
         run: |
-          APK="source/app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK" || { echo "No se encontro el APK Debug"; exit 1; }
+          set -euo pipefail
+          test -n "$REPARTIDORES_KEYSTORE_BASE64" || { echo "Falta el secreto REPARTIDORES_KEYSTORE_BASE64"; exit 1; }
+          test -n "$REPARTIDORES_KEYSTORE_PASSWORD" || { echo "Falta el secreto REPARTIDORES_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$REPARTIDORES_KEY_ALIAS" || { echo "Falta el secreto REPARTIDORES_KEY_ALIAS"; exit 1; }
+          KEYSTORE="$RUNNER_TEMP/repartidores-release.jks"
+          printf '%s' "$REPARTIDORES_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          test -s "$KEYSTORE"
+          echo "REPARTIDORES_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
+          echo "REPARTIDORES_KEYSTORE_PASSWORD=$REPARTIDORES_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "REPARTIDORES_KEY_ALIAS=$REPARTIDORES_KEY_ALIAS" >> "$GITHUB_ENV"
+
+      - name: Compilar APK Release firmado
+        working-directory: source
+        run: gradle --no-daemon assembleRelease
+
+      - name: Verificar APK firmado
+        run: |
+          APK="source/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK" || { echo "No se encontro el APK Release"; exit 1; }
           sha256sum "$APK"
           ls -lh "$APK"
 
-      - name: Publicar APK como artefacto
+      - name: Publicar APK oficial
         uses: actions/upload-artifact@v4
         with:
-          name: El-Negrito-Repartidores-APK
-          path: source/app/build/outputs/apk/debug/app-debug.apk
+          name: El-Negrito-Repartidores-APK-OFICIAL
+          path: source/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
