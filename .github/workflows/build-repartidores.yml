@@ -28,7 +28,7 @@ jobs:
         with:
           repository: americo7510-collab/el-negrito-repartidores-android
           ref: ${{ inputs.source_ref }}
-          token: ${{ secrets.SOURCE_REPO_READ_TOKEN }}
+          token: ${{ secrets.REPARTIDORES_SOURCE_READ_TOKEN }}
           path: source
           persist-credentials: false
 
