@@ -1,51 +1,51 @@
 # El Negrito Compilador
 
-Este repositorio auxiliar compila el APK Release del proyecto privado
-`americo7510-collab/el-negrito-delivery-android`.
-
-**El desarrollo continúa en el repositorio original privado.** Este repositorio
-solo contiene el flujo de compilación y no copia ni publica el código fuente.
+Este repositorio auxiliar compila APK de los proyectos privados de El Negrito.
+El desarrollo continúa en cada repositorio original; este repositorio contiene
+únicamente los flujos de compilación y no copia ni publica el código fuente.
 
 ## Seguridad
 
-- El flujo solo se ejecuta manualmente (`workflow_dispatch`).
-- El repositorio privado se descarga con un token de solo lectura.
-- La llave de firma y las credenciales se guardan en GitHub Actions Secrets.
+- Los flujos solo se ejecutan manualmente (`workflow_dispatch`).
+- Los repositorios privados se descargan con tokens de solo lectura.
+- Las credenciales se guardan en GitHub Actions Secrets.
 - Nunca escribas contraseñas, tokens, llaves ni valores secretos en archivos,
   incidencias, registros o mensajes.
-- No habilites ejecuciones automáticas por `pull_request` ni ejecutes cambios
-  de workflows de terceros con secretos.
+- No habilites ejecuciones automáticas por `pull_request`.
 
-## Configuración necesaria
+## Compilar El Negrito Delivery
 
-En **Settings → Secrets and variables → Actions → New repository secret**,
-crear estos secretos:
+Workflow: **Compilar El Negrito Delivery**.
 
-| Nombre | Contenido |
-|---|---|
-| `SOURCE_REPO_READ_TOKEN` | Fine-grained personal access token con acceso únicamente al repositorio privado original y permiso **Contents: Read-only** |
-| `KEYSTORE_BASE64` | Contenido Base64 del archivo original `app/release-keystore.jks` |
-| `KEYSTORE_PASSWORD` | Contraseña original del almacén de firma |
-| `KEY_ALIAS` | Alias original de la llave |
-| `SUPABASE_URL` | URL de proyecto Supabase usada por la app |
-| `SUPABASE_PUBLISHABLE_KEY` | Clave publishable usada por la app |
+Secretos necesarios:
+- `SOURCE_REPO_READ_TOKEN`: token fine-grained con acceso al repositorio privado
+  `americo7510-collab/el-negrito-delivery-android` y permiso **Contents: Read-only**.
+- `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`: firma original de Delivery.
+- `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`: configuración de Supabase de Delivery.
 
-No regeneres ni sustituyas el keystore: las actualizaciones deben conservar
-la misma llave de firma de la aplicación ya distribuida.
+No regeneres ni sustituyas el keystore de Delivery: sus actualizaciones deben
+conservar la misma llave de firma.
 
-## Ejecutar
+## Compilar El Negrito Repartidores
 
-1. Abrir la pestaña **Actions**.
-2. Elegir **Compilar El Negrito Delivery**.
-3. Pulsar **Run workflow**.
-4. Dejar `main` como `source_ref` para compilar la rama principal privada.
-5. Cuando termine correctamente, descargar el artefacto APK de esa ejecución.
+Workflow: **Compilar El Negrito Repartidores**.
 
-El artefacto se conserva durante 7 días. El APK de este repositorio público
-puede quedar accesible a personas con acceso al repositorio; no lo uses como
-distribución oficial hasta que el propietario decida publicar esa versión.
+Crear en **Settings → Secrets and variables → Actions → New repository secret**:
 
-## Importante
+- Nombre: `REPARTIDORES_SOURCE_READ_TOKEN`.
+- Valor: token fine-grained con acceso únicamente al repositorio privado
+  `americo7510-collab/el-negrito-repartidores-android` y permiso **Contents: Read-only**.
 
-Un workflow exitoso confirma que Gradle generó el APK, pero todavía hay que
-instalarlo en un teléfono y probarlo antes de considerarlo listo para entrega.
+Este flujo compila el APK Debug, no necesita keystore ni credenciales de Supabase
+para la pantalla inicial. El artefacto se publica como
+`El-Negrito-Repartidores-APK` y se conserva durante 7 días.
+
+## Ejecución
+
+1. Abrir **Actions** en este repositorio.
+2. Elegir el workflow de la aplicación que se desea compilar.
+3. Pulsar **Run workflow** y dejar `main` como `source_ref`.
+4. Cuando termine correctamente, abrir la ejecución y descargar su artefacto.
+
+Un workflow exitoso confirma que Gradle generó el APK; todavía hay que instalarlo
+en un teléfono y probarlo antes de considerarlo listo para entrega.
