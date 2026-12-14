@@ -1,0 +1,49 @@
+name: Generar firma oficial de Repartidores
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generar-firma:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preparar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generar keystore exclusivo
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p firma
+          KS_PASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -v \
+            -keystore firma/repartidores-release.jks \
+            -storetype JKS \
+            -storepass "$KS_PASS" \
+            -keypass "$KS_PASS" \
+            -alias negrito-repartidores \
+            -keyalg RSA -keysize 4096 -validity 10000 \
+            -dname "CN=El Negrito Repartidores, OU=Aplicaciones, O=El Negrito, L=Oruro, ST=Oruro, C=BO"
+          {
+            echo "ALIAS=negrito-repartidores"
+            echo "KEYSTORE_PASSWORD=$KS_PASS"
+            echo "KEY_PASSWORD=$KS_PASS"
+            echo "ARCHIVO=repartidores-release.jks"
+          } > firma/INSTRUCCIONES-PRIVADAS.txt
+          chmod 600 firma/repartidores-release.jks firma/INSTRUCCIONES-PRIVADAS.txt
+          cd firma
+          zip -q -9 firma-oficial-repartidores.zip repartidores-release.jks INSTRUCCIONES-PRIVADAS.txt
+
+      - name: Publicar paquete privado por 1 día
+        uses: actions/upload-artifact@v4
+        with:
+          name: FIRMA-OFICIAL-REPARTIDORES-UNA-SOLA-VEZ
+          path: firma/firma-oficial-repartidores.zip
+          retention-days: 1
+          if-no-files-found: error
