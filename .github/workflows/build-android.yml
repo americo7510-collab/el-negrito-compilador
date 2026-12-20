@@ -61,6 +61,13 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > source/app/release-keystore.jks
           test -s source/app/release-keystore.jks
 
+      - name: Obtener huella SHA-1 del certificado
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          keytool -list -v -keystore source/app/release-keystore.jks -alias "$KEY_ALIAS" -storepass:env KEYSTORE_PASSWORD | grep 'SHA1:' | sed 's/^.*SHA1:/SHA-1:/'
+
       - name: Compilar APK firmado
         working-directory: source
         env:
