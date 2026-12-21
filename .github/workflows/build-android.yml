@@ -75,6 +75,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         run: |
           test -n "$KEYSTORE_PASSWORD" || { echo "Falta KEYSTORE_PASSWORD"; exit 1; }
           test -n "$KEY_ALIAS" || { echo "Falta KEY_ALIAS"; exit 1; }
